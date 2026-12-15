@@ -229,7 +229,7 @@ main{max-width:820px;margin:auto;padding:24px 16px 48px}.brand{display:flex;alig
     fileInfo.className='status'; fileInfo.textContent='';
     if(!selectedFile) return;
     try {
-      if(!/\\.jpe?g$/i.test(selectedFile.name) && selectedFile.type!=='image/jpeg') throw new Error('Selecciona un archivo JPG/JPEG.');
+      if(!/\.jpe?g$/i.test(selectedFile.name) && selectedFile.type!=='image/jpeg') throw new Error('Selecciona un archivo JPG/JPEG.');
       const bytes=new Uint8Array(await selectedFile.arrayBuffer());
       imageSize=readDimensions(bytes);
       dimsBox.textContent=imageSize.width+' × '+imageSize.height+' px';

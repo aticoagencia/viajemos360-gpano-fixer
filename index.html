@@ -14,7 +14,7 @@ main{max-width:900px;margin:auto;padding:22px 14px 48px}.brand{display:flex;alig
 </head>
 <body>
 <main>
-<header class="brand"><div class="mark">360</div><div><div class="eyebrow">Viajemos en 360</div><h1>GPano Fixer <span class="pill">Beta 3</span></h1></div></header>
+<header class="brand"><div class="mark">360</div><div><div class="eyebrow">Viajemos en 360</div><h1>GPano Fixer <span class="pill">Beta 3.1</span></h1></div></header>
 <p class="intro">Prepara JPG equirectangulares para Google. Importa el original de cámara para recuperar orientación y datos GPS disponibles; procesa una o varias fotografías editadas. Todo se procesa localmente en Safari.</p>
 
 <section class="card">
@@ -40,7 +40,7 @@ main{max-width:900px;margin:auto;padding:22px 14px 48px}.brand{display:flex;alig
 <div id="detected" class="status info">El rumbo se leerá del original cuando esté disponible. También puedes introducirlo manualmente.</div>
 <button class="btn" id="process" disabled>Procesar y validar fotografías</button>
 <div id="status" class="status"></div>
-<div id="results" class="output" hidden><h3>4. Resultados y descargas</h3><div id="resultList"></div><p class="hint">La app crea un archivo final con el mismo nombre base y sufijo _GPANO. Safari no puede sobrescribir directamente el archivo seleccionado. Guarda los resultados y reemplaza manualmente desde Archivos si lo deseas.</p><button class="btn secondary" id="backupAll" type="button">Descargar copias de seguridad adicionales</button></div>
+<div id="results" class="output" hidden><h3>4. Resultados y descargas</h3><div id="resultList"></div><p class="hint">La app descarga el archivo final con exactamente el mismo nombre del JPG editado. Safari no puede sobrescribir directamente el archivo seleccionado; si ya existe un archivo con ese nombre, iPadOS puede añadir “(1)” o pedirte que reemplaces el anterior. Guarda los resultados y reemplaza manualmente desde Archivos si lo deseas.</p><button class="btn secondary" id="backupAll" type="button">Descargar copias de seguridad adicionales</button></div>
 </section>
 
 <section class="card">
@@ -55,7 +55,7 @@ main{max-width:900px;margin:auto;padding:22px 14px 48px}.brand{display:flex;alig
 </ul>
 <p class="hint"><strong>Importante:</strong> conserva siempre los JPG originales. La validación interna comprueba el XMP generado, pero confirma cada archivo final con ExifTool y Google antes de entregarlo a un cliente.</p>
 </section>
-<p class="footer">Viajemos en 360 · GPano Fixer Beta 3 · Procesamiento local en el navegador</p>
+<p class="footer">Viajemos en 360 · GPano Fixer Beta 3.1 · Procesamiento local en el navegador</p>
 </main>
 <script>
 (() => {
@@ -177,7 +177,7 @@ processBtn.addEventListener('click',async()=>{
    const out=inject(editBytes,packet);const embedded=getXmp(out);if(!embedded)throw Error('No se pudo releer el XMP de '+pair.edit.name);
    const count=verify(embedded,dim.width,dim.height,heading);
    const gpsCount=Object.keys(meta.gps||{}).filter(k=>meta.gps[k]!=='').length;
-   const finalName=pair.edit.name.replace(/\.[^.]+$/,'')+'_GPANO.jpg';
+   const finalName=pair.edit.name;
    const blob=new Blob([out],{type:'image/jpeg'});outputBlobs.push({blob,finalName,backup:pair.edit.name.replace(/\.[^.]+$/,'')+'_GPANO_COPIA.jpg'});
    results.push({name:finalName,count,gpsCount,heading,dim,bytes:out.length,source:pair.original?.name||'Rumbo manual; sin original GPS'});
   }

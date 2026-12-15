@@ -16,7 +16,7 @@ main{max-width:820px;margin:auto;padding:24px 16px 48px}.brand{display:flex;alig
 <main>
   <header class="brand">
     <div class="mark">360</div>
-    <div><div class="eyebrow">Viajemos en 360</div><h1>GPano Fixer <span class="pill">Beta 2</span></h1></div>
+    <div><div class="eyebrow">Viajemos en 360</div><h1>GPano Fixer <span class="pill">Beta 2.1</span></h1></div>
   </header>
   <p class="intro">Reconstruye los metadatos XMP GPano de una fotografía equirectangular después de editarla en Affinity. Todo el procesamiento se realiza localmente en este navegador: las imágenes no se suben a un servidor.</p>
 
@@ -83,7 +83,7 @@ main{max-width:820px;margin:auto;padding:24px 16px 48px}.brand{display:flex;alig
     </ul>
     <p class="hint"><strong>Importante:</strong> añadir GPano no garantiza por sí solo que Google publique la imagen como esfera. Después de descargar, verifica las etiquetas XMP con ExifTool y realiza una prueba de carga en el servicio de Google correspondiente.</p>
   </section>
-  <p class="footer">Viajemos en 360 · Herramienta local para iPadOS / Safari · Beta 2</p>
+  <p class="footer">Viajemos en 360 · Herramienta local para iPadOS / Safari · Beta 2.1.1</p>
 </main>
 <script>
 (() => {
@@ -145,19 +145,30 @@ main{max-width:820px;margin:auto;padding:24px 16px 48px}.brand{display:flex;alig
     if(existingPacket) {
       const xml = new TextDecoder('utf-8').decode(existingPacket).replace(/\0+$/,'').trim();
       doc = new DOMParser().parseFromString(xml,'application/xml');
-      if(doc.getElementsByTagName('parsererror').length) throw new Error('El JPG contiene un bloque XMP existente que no se pudo interpretar. No se modificó el archivo.');
+      if(doc.getElementsByTagName('parsererror').length) {
+        throw new Error('El JPG contiene XMP previo ilegible. No se modificó el archivo; exporta otra copia desde Affinity o comparte el JPG para revisar sus metadatos.');
+      }
     } else {
-      doc = new DOMParser().parseFromString(
-        '<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>' +
-        '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about=""/></rdf:RDF></x:xmpmeta>' +
-        '<?xpacket end="w"?>','application/xml');
+      // Construir un documento XML desde cero evita depender de procesar instrucciones xpacket.
+      const XMP_META = 'adobe:ns:meta/';
+      doc = document.implementation.createDocument(XMP_META, 'x:xmpmeta', null);
+      const root = doc.documentElement;
+      root.setAttributeNS(XMLNS, 'xmlns:x', XMP_META);
+      const rdf = doc.createElementNS(RDF, 'rdf:RDF');
+      rdf.setAttributeNS(XMLNS, 'xmlns:rdf', RDF);
+      root.appendChild(rdf);
+      const desc = doc.createElementNS(RDF, 'rdf:Description');
+      desc.setAttributeNS(RDF, 'rdf:about', '');
+      rdf.appendChild(desc);
     }
+
     let descriptions = Array.from(doc.getElementsByTagNameNS(RDF,'Description'));
     if(!descriptions.length) {
       let rdf = doc.getElementsByTagNameNS(RDF,'RDF')[0];
       if(!rdf) {
         const root = doc.documentElement;
         rdf = doc.createElementNS(RDF,'rdf:RDF');
+        rdf.setAttributeNS(XMLNS,'xmlns:rdf',RDF);
         root.appendChild(rdf);
       }
       const desc=doc.createElementNS(RDF,'rdf:Description');
@@ -182,13 +193,18 @@ main{max-width:820px;margin:auto;padding:24px 16px 48px}.brand{display:flex;alig
       desc.setAttributeNS(GPANO,'GPano:'+key,value);
     }
     if(software) {
-      if(!desc.hasAttributeNS('http://ns.adobe.com/xap/1.0/','CreatorTool')) {
-        desc.setAttributeNS('http://ns.adobe.com/xap/1.0/','xmp:CreatorTool',software);
-        if(!desc.hasAttributeNS(XMLNS,'xmp')) desc.setAttributeNS(XMLNS,'xmlns:xmp','http://ns.adobe.com/xap/1.0/');
-      }
+      const xmpNS = 'http://ns.adobe.com/xap/1.0/';
+      if(!desc.hasAttributeNS(XMLNS,'xmp')) desc.setAttributeNS(XMLNS,'xmlns:xmp',xmpNS);
+      desc.setAttributeNS(xmpNS,'xmp:CreatorTool',software);
     }
-    return new TextEncoder().encode(new XMLSerializer().serializeToString(doc));
+    const serialized = new XMLSerializer().serializeToString(doc);
+    const checked = new DOMParser().parseFromString(serialized,'application/xml');
+    if(checked.getElementsByTagName('parsererror').length) {
+      throw new Error('El XML XMP generado no es válido. No se modificó el archivo.');
+    }
+    return new TextEncoder().encode(serialized);
   }
+
   function makeApp1(packet) {
     const payload=concat([XMP_HEADER,packet]);
     const length=payload.length+2;
